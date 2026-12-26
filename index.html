@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#050817" />
+    <meta
+      name="description"
+      content="Orbit Tap — game arcade satu tap tanpa akhir. Berbalik arah, hindari rintangan, kumpulkan bintang, dan bertahan selama mungkin."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Orbit Tap — Endless Arcade" />
+    <meta
+      property="og:description"
+      content="Berbalik arah. Hindari rintangan. Bertahan selamanya. Game arcade satu tap tanpa akhir."
+    />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="/icon-192.png" />
+    <title>Orbit Tap — Endless Arcade</title>
+  </head>
+  <body>
+    <div id="app" data-state="menu">
+      <canvas id="game" aria-label="Arena permainan Orbit Tap"></canvas>
+
+      <header id="hud" class="hud">
+        <div class="hud-side hud-left">
+          <span class="hud-label">Waktu</span>
+          <span id="hud-time" class="hud-time">0:00</span>
+        </div>
+        <div class="hud-center">
+          <span id="hud-score" class="hud-score">0</span>
+          <span id="hud-mult" class="hud-mult">Level 1 · ×1.0</span>
+        </div>
+        <div class="hud-side hud-right">
+          <button id="btn-mute" class="icon-btn" type="button" aria-label="Matikan suara">
+            <svg class="ico-sound-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M11 5 6.5 8.5H3.5v7h3L11 19V5Z" />
+              <path d="M15.5 8.5a5 5 0 0 1 0 7" />
+              <path d="M18.5 5.5a9 9 0 0 1 0 13" />
+            </svg>
+            <svg class="ico-sound-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden>
+              <path d="M11 5 6.5 8.5H3.5v7h3L11 19V5Z" />
+              <path d="m16 9.5 5 5" />
+              <path d="m21 9.5-5 5" />
+            </svg>
+          </button>
+          <button id="btn-pause" class="icon-btn" type="button" aria-label="Jeda" title="Jeda (P)">
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <rect x="6.5" y="5" width="4" height="14" rx="1.5" />
+              <rect x="13.5" y="5" width="4" height="14" rx="1.5" />
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      <div id="toast" class="toast" role="status" aria-live="polite"></div>
+      <div id="hint" class="hint" aria-hidden="true">Tap untuk berbalik arah</div>
+
+      <!-- Main menu -->
+      <section id="overlay-menu" class="overlay overlay-menu" aria-label="Menu utama">
+        <button id="btn-mute-menu" class="icon-btn menu-mute" type="button" aria-label="Matikan suara">
+          <svg class="ico-sound-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M11 5 6.5 8.5H3.5v7h3L11 19V5Z" />
+            <path d="M15.5 8.5a5 5 0 0 1 0 7" />
+            <path d="M18.5 5.5a9 9 0 0 1 0 13" />
+          </svg>
+          <svg class="ico-sound-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden>
+            <path d="M11 5 6.5 8.5H3.5v7h3L11 19V5Z" />
+            <path d="m16 9.5 5 5" />
+            <path d="m21 9.5-5 5" />
+          </svg>
+        </button>
+        <div class="menu">
+          <p class="kicker">Endless Arcade</p>
+          <h1 class="title">Orbit <span>Tap</span></h1>
+          <p class="tagline">Berbalik arah. Hindari rintangan.<br />Bertahan selamanya.</p>
+
+          <div id="menu-best" class="best-chip" hidden>
+            <span class="best-label">Skor terbaik</span>
+            <strong id="menu-best-value">0</strong>
+          </div>
+
+          <button id="btn-start" class="btn btn-primary btn-xl" type="button">
+            <span>Mulai</span>
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M8 5.5v13a1 1 0 0 0 1.52.85l10.5-6.5a1 1 0 0 0 0-1.7L9.52 4.65A1 1 0 0 0 8 5.5Z" />
+            </svg>
+          </button>
+          <p class="press-hint">Tap layar atau tekan <kbd>Spasi</kbd></p>
+
+          <ul class="howto">
+            <li><span class="dot dot-cyan"></span><span><b>Tap</b> untuk membalik arah orbit</span></li>
+            <li><span class="dot dot-red"></span><span>Hindari panah merah yang melesat ke inti</span></li>
+            <li><span class="dot dot-gold"></span><span>Kumpulkan bintang untuk skor ekstra</span></li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- Pause -->
+      <section id="overlay-pause" class="overlay" aria-label="Jeda" hidden>
+        <div class="card">
+          <p class="kicker">Istirahat sejenak</p>
+          <h2 class="card-title">Jeda</h2>
+          <p class="card-sub">Skor sementara: <strong id="pause-score">0</strong></p>
+          <button id="btn-resume" class="btn btn-primary" type="button">Lanjutkan</button>
+          <div class="btn-row">
+            <button id="btn-restart-pause" class="btn btn-ghost" type="button">Ulangi</button>
+            <button id="btn-menu-pause" class="btn btn-ghost" type="button">Menu</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Game over -->
+      <section id="overlay-over" class="overlay" aria-label="Hasil permainan" hidden>
+        <div id="card-over" class="card card-over">
+          <p id="over-kicker" class="kicker">Game Over</p>
+          <h2 id="over-title" class="card-title">Skor Akhir</h2>
+          <div id="over-score" class="final-score">0</div>
+          <p id="over-sub" class="card-sub">Level 1 · pengali ×1.0</p>
+          <div class="stats">
+            <div class="stat">
+              <span class="stat-label">Waktu</span>
+              <strong id="over-time">0:00</strong>
+            </div>
+            <div class="stat">
+              <span class="stat-label">Bintang</span>
+              <strong id="over-stars">0</strong>
+            </div>
+            <div class="stat">
+              <span class="stat-label">Terbaik</span>
+              <strong id="over-best">0</strong>
+            </div>
+          </div>
+          <button id="btn-again" class="btn btn-primary" type="button">Main Lagi</button>
+          <div class="btn-row">
+            <button id="btn-menu-over" class="btn btn-ghost" type="button">Menu</button>
+            <button id="btn-share" class="btn btn-ghost" type="button">Bagikan</button>
+          </div>
+        </div>
+      </section>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

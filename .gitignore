@@ -1,0 +1,9 @@
+node_modules/
+dist/
+.vite/
+*.local
+.DS_Store
+# Android (Capacitor) build output — never commit signing keys or build artifacts
+android/
+*.jks
+*.keystore

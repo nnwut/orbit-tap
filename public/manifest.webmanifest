@@ -1,0 +1,25 @@
+{
+  "name": "Orbit Tap — Endless Arcade",
+  "short_name": "Orbit Tap",
+  "description": "Game arcade satu tap tanpa akhir: berbalik arah, hindari rintangan, kumpulkan bintang.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#050817",
+  "theme_color": "#050817",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
