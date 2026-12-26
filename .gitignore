@@ -4,7 +4,7 @@ release/
 .vite/
 *.local
 .DS_Store
-# Android (Capacitor) build output — never commit signing keys or build artifacts
-android/
+# Android signing keys and local config — never commit secrets
 *.jks
 *.keystore
+keystore.properties

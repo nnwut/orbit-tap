@@ -12,6 +12,7 @@ Dibangun dengan **TypeScript + Canvas 2D murni** (tanpa engine, tanpa aset ekste
 | --- | --- |
 | [`orbit-tap-offline.html`](https://github.com/nnwut/orbit-tap/releases/latest/download/orbit-tap-offline.html) | Satu file HTML (~45 kB) dengan CSS, JS, dan ikon sudah tertanam. Unduh, klik dua kali, langsung main — tanpa internet dan tanpa server. |
 | [`orbit-tap-web.zip`](https://github.com/nnwut/orbit-tap/releases/latest/download/orbit-tap-web.zip) | Bundel situs statis (`index.html`, aset, ikon). Ekstrak ke hosting apa pun atau unggah ke itch.io sebagai game HTML5. |
+| [`orbit-tap.apk`](https://github.com/nnwut/orbit-tap/releases/latest/download/orbit-tap.apk) | Aplikasi Android (Capacitor WebView), ~2 MB, untuk Android 8.0+ (API 26). Unduh di ponsel, izinkan "instal dari sumber tidak dikenal", lalu pasang. Ditandatangani dengan release key. |
 
 <p align="center">
   <img src="docs/screenshots/menu.png" width="220" alt="Menu utama" />
@@ -20,6 +21,10 @@ Dibangun dengan **TypeScript + Canvas 2D murni** (tanpa engine, tanpa aset ekste
 </p>
 
 ![Tampilan desktop](docs/screenshots/desktop.png)
+
+<p align="center">
+  <img src="docs/screenshots/android.png" width="560" alt="Orbit Tap berjalan sebagai aplikasi Android" />
+</p>
 
 ## Fitur
 
@@ -75,6 +80,8 @@ npm run dev       # server pengembangan di http://localhost:5173
 npm test          # 12 unit test kurva skor & kesulitan
 npm run build         # typecheck + build produksi ke dist/
 npm run release:build # build + paketkan ke release/ (HTML offline & zip web)
+npm run android:sync  # build + salin aset web ke proyek Android (npx cap sync android)
+npm run android:apk   # build APK release ke android/app/build/outputs/apk/release/
 npm run preview       # pratinjau hasil build
 npm run typecheck     # cek tipe saja
 ```
@@ -84,9 +91,47 @@ Build memakai `base: './'` di [`vite.config.ts`](vite.config.ts), jadi folder `d
 ## Deployment
 
 - **GitHub Pages** — workflow [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml) berjalan otomatis setiap push ke `main`: install → unit test → build → deploy ke Pages.
-- **GitHub Releases** — workflow [`.github/workflows/release.yml`](.github/workflows/release.yml) berjalan setiap tag `v*` di-push: test → `npm run release:build` → publikasi rilis dengan aset `orbit-tap-offline.html` dan `orbit-tap-web.zip`. Rilis baru cukup dengan `npm version patch && git push --follow-tags`.
+- **GitHub Releases** — workflow [`.github/workflows/release.yml`](.github/workflows/release.yml) berjalan setiap tag `v*` di-push: test → build web → build APK Android (Capacitor + Gradle) → publikasi rilis dengan aset `orbit-tap-offline.html`, `orbit-tap-web.zip`, dan `orbit-tap.apk`. Rilis baru cukup dengan `npm version patch && git push --follow-tags`.
 - **itch.io** — unggah `release/orbit-tap-web.zip` (atau isi folder `dist/`) sebagai game HTML5.
-- **Android** (roadmap) — bungkus `dist/` dengan Capacitor, lalu tambahkan AdMob.
+
+## Android (APK)
+
+APK dibangun dengan [Capacitor](https://capacitorjs.com/) yang membungkus `dist/` dalam WebView native. Proyek native ada di [`android/`](android/), konfigurasi di [`capacitor.config.ts`](capacitor.config.ts).
+
+| | |
+| --- | --- |
+| App ID | `io.github.nnwut.orbitap` |
+| Nama aplikasi | Orbit Tap |
+| Versi | mengikuti tag rilis (`v0.1.0` → `versionName 0.1.0`, `versionCode 100`) |
+| Min / target SDK | 26 (Android 8.0) / 37 |
+| Ikon & splash | kustom, digenerate ulang oleh `python3 scripts/android-assets.py` |
+
+### Build lokal
+
+Butuh JDK 21+ dan Android SDK (platform `android-37.0`, build-tools `37.0.0`, platform-tools).
+
+```bash
+export ANDROID_HOME="$HOME/.local/share/android-sdk"   # sesuaikan dengan lokasi SDK kamu
+npm run android:apk
+# hasil: android/app/build/outputs/apk/release/app-release.apk
+```
+
+Tanpa environment variable signing, perintah di atas menghasilkan APK release **unsigned** (atau pakai `cd android && ./gradlew assembleDebug` untuk APK debug yang langsung bisa dipasang).
+
+### Signing
+
+Build release yang ditandatangani membaca empat environment variable (tidak pernah di-commit):
+
+| Variable | Isi |
+| --- | --- |
+| `ORBIT_TAP_KEYSTORE` | path file keystore `.jks` |
+| `ORBIT_TAP_KEYSTORE_PASSWORD` | password keystore |
+| `ORBIT_TAP_KEY_ALIAS` | alias key (`orbit-tap`) |
+| `ORBIT_TAP_KEY_PASSWORD` | password key |
+
+Workflow rilis memakai GitHub Secrets `ANDROID_KEYSTORE_BASE64` (keystore di-base64), `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, dan `ANDROID_KEY_PASSWORD`. Jika secret tidak tersedia, workflow otomatis jatuh ke APK debug-signed supaya rilis tetap jalan.
+
+> Simpan keystore dan password-nya di tempat aman. Untuk update lewat Play Store atau update langsung tanpa uninstall, APK berikutnya harus ditandatangani dengan key yang sama.
 
 ## Struktur proyek
 
@@ -103,13 +148,16 @@ Build memakai `base: './'` di [`vite.config.ts`](vite.config.ts), jadi folder `d
 │   ├── storage.ts              # Rekor & preferensi mute di localStorage
 │   └── style.css               # Tampilan responsif & reduced motion
 ├── scripts/
-│   └── package-release.mjs     # Bikin HTML offline satu file & zip web di release/
+│   ├── package-release.mjs     # Bikin HTML offline satu file & zip web di release/
+│   └── android-assets.py       # Generate ikon launcher & splash Android
 ├── tests/
 │   └── difficulty.test.ts      # Unit test kurva skor & kesulitan
+├── capacitor.config.ts         # Konfigurasi Capacitor (appId, appName, webDir)
+├── android/                    # Proyek Android native (Capacitor + Gradle)
 ├── docs/screenshots/           # Tangkapan layar untuk README
 └── .github/workflows/
     ├── deploy.yml              # Test + build + deploy GitHub Pages (push ke main)
-    └── release.yml             # Publikasi GitHub Release berisi aset unduhan (tag v*)
+    └── release.yml             # Publikasi GitHub Release: HTML offline, zip web, APK (tag v*)
 ```
 
 ## Roadmap
@@ -117,7 +165,8 @@ Build memakai `base: './'` di [`vite.config.ts`](vite.config.ts), jadi folder `d
 - [x] **M1 — Game inti**: endless, kurva kesulitan, skor, 7 pola serangan, audio, rekor.
 - [x] **M2 — Web siap publikasi**: build Vite, PWA manifest, GitHub Pages, unit test.
 - [ ] **M3 — SDK portal game**: integrasi SDK portal (mis. CrazyGames / Poki) — iklan rewarded & interstitial, leaderboard, cloud save.
-- [ ] **M4 — Android**: wrapper Capacitor + AdMob (banner & rewarded/interstitial), build AAB untuk Play Store.
+- [x] **M4a — Android wrapper**: Capacitor, ikon & splash kustom, signing release, build APK otomatis di GitHub Releases (diuji di Android 13 / Waydroid; target SDK 37).
+- [ ] **M4b — Monetisasi & Play Store**: AdMob (banner & rewarded/interstitial), build AAB, publikasi Play Store.
 
 ## Lisensi
 
@@ -129,4 +178,4 @@ Build memakai `base: './'` di [`vite.config.ts`](vite.config.ts), jadi folder `d
 
 **Orbit Tap** is an endless one-tap arcade game: your orb orbits a core, tap to reverse direction, dodge incoming red darts, grab stars, and survive as long as you can. Difficulty scales with survival time across 11 levels (new hazard patterns unlock as you last longer), while score comes from survival time and stars multiplied by the tier multiplier (×1.0 up to ×3.5). Built with TypeScript + Canvas 2D and Vite, no game engine or external assets.
 
-Play: https://nnwut.github.io/orbit-tap/ — Download: [Releases](https://github.com/nnwut/orbit-tap/releases/latest) (`orbit-tap-offline.html` is a single-file offline build; `orbit-tap-web.zip` is the static web bundle). For local development: `npm install && npm run dev`, `npm test` for unit tests, `npm run build` for production, `npm run release:build` to package release assets.
+Play: https://nnwut.github.io/orbit-tap/ — Download: [Releases](https://github.com/nnwut/orbit-tap/releases/latest) (`orbit-tap-offline.html` is a single-file offline build; `orbit-tap-web.zip` is the static web bundle; `orbit-tap.apk` is the Android app built with Capacitor). For local development: `npm install && npm run dev`, `npm test` for unit tests, `npm run build` for production, `npm run release:build` to package web release assets, `npm run android:apk` to build a signed release APK.
