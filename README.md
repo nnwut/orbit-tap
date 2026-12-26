@@ -72,7 +72,7 @@ Semua kurva ada di [`src/difficulty.ts`](src/difficulty.ts) sebagai fungsi murni
 
 ## Menjalankan secara lokal
 
-Butuh Node.js 22+ (dikembangkan dengan Node 26).
+Butuh Node.js 24+ (dikembangkan dengan Node 26).
 
 ```bash
 npm install       # pasang dependensi
