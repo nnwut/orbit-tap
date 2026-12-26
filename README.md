@@ -6,6 +6,13 @@ Dibangun dengan **TypeScript + Canvas 2D murni** (tanpa engine, tanpa aset ekste
 
 **Main sekarang:** https://nnwut.github.io/orbit-tap/
 
+**Download:** [GitHub Releases](https://github.com/nnwut/orbit-tap/releases/latest)
+
+| Berkas | Keterangan |
+| --- | --- |
+| [`orbit-tap-offline.html`](https://github.com/nnwut/orbit-tap/releases/latest/download/orbit-tap-offline.html) | Satu file HTML (~45 kB) dengan CSS, JS, dan ikon sudah tertanam. Unduh, klik dua kali, langsung main — tanpa internet dan tanpa server. |
+| [`orbit-tap-web.zip`](https://github.com/nnwut/orbit-tap/releases/latest/download/orbit-tap-web.zip) | Bundel situs statis (`index.html`, aset, ikon). Ekstrak ke hosting apa pun atau unggah ke itch.io sebagai game HTML5. |
+
 <p align="center">
   <img src="docs/screenshots/menu.png" width="220" alt="Menu utama" />
   <img src="docs/screenshots/gameplay.png" width="220" alt="Permainan berjalan" />
@@ -66,9 +73,10 @@ Butuh Node.js 22+ (dikembangkan dengan Node 26).
 npm install       # pasang dependensi
 npm run dev       # server pengembangan di http://localhost:5173
 npm test          # 12 unit test kurva skor & kesulitan
-npm run build     # typecheck + build produksi ke dist/
-npm run preview   # pratinjau hasil build
-npm run typecheck # cek tipe saja
+npm run build         # typecheck + build produksi ke dist/
+npm run release:build # build + paketkan ke release/ (HTML offline & zip web)
+npm run preview       # pratinjau hasil build
+npm run typecheck     # cek tipe saja
 ```
 
 Build memakai `base: './'` di [`vite.config.ts`](vite.config.ts), jadi folder `dist/` bisa langsung di-host di subpath mana pun (GitHub Pages, itch.io, atau dibungkus Capacitor).
@@ -76,7 +84,8 @@ Build memakai `base: './'` di [`vite.config.ts`](vite.config.ts), jadi folder `d
 ## Deployment
 
 - **GitHub Pages** — workflow [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml) berjalan otomatis setiap push ke `main`: install → unit test → build → deploy ke Pages.
-- **itch.io** — jalankan `npm run build`, lalu unggah isi folder `dist/` sebagai zip HTML5.
+- **GitHub Releases** — workflow [`.github/workflows/release.yml`](.github/workflows/release.yml) berjalan setiap tag `v*` di-push: test → `npm run release:build` → publikasi rilis dengan aset `orbit-tap-offline.html` dan `orbit-tap-web.zip`. Rilis baru cukup dengan `npm version patch && git push --follow-tags`.
+- **itch.io** — unggah `release/orbit-tap-web.zip` (atau isi folder `dist/`) sebagai game HTML5.
 - **Android** (roadmap) — bungkus `dist/` dengan Capacitor, lalu tambahkan AdMob.
 
 ## Struktur proyek
@@ -93,10 +102,14 @@ Build memakai `base: './'` di [`vite.config.ts`](vite.config.ts), jadi folder `d
 │   ├── audio.ts                # Efek suara Web Audio (tanpa file audio)
 │   ├── storage.ts              # Rekor & preferensi mute di localStorage
 │   └── style.css               # Tampilan responsif & reduced motion
+├── scripts/
+│   └── package-release.mjs     # Bikin HTML offline satu file & zip web di release/
 ├── tests/
 │   └── difficulty.test.ts      # Unit test kurva skor & kesulitan
 ├── docs/screenshots/           # Tangkapan layar untuk README
-└── .github/workflows/deploy.yml
+└── .github/workflows/
+    ├── deploy.yml              # Test + build + deploy GitHub Pages (push ke main)
+    └── release.yml             # Publikasi GitHub Release berisi aset unduhan (tag v*)
 ```
 
 ## Roadmap
@@ -116,4 +129,4 @@ Build memakai `base: './'` di [`vite.config.ts`](vite.config.ts), jadi folder `d
 
 **Orbit Tap** is an endless one-tap arcade game: your orb orbits a core, tap to reverse direction, dodge incoming red darts, grab stars, and survive as long as you can. Difficulty scales with survival time across 11 levels (new hazard patterns unlock as you last longer), while score comes from survival time and stars multiplied by the tier multiplier (×1.0 up to ×3.5). Built with TypeScript + Canvas 2D and Vite, no game engine or external assets.
 
-Play: https://nnwut.github.io/orbit-tap/ — `npm install && npm run dev` to run locally, `npm test` for unit tests, `npm run build` for production.
+Play: https://nnwut.github.io/orbit-tap/ — Download: [Releases](https://github.com/nnwut/orbit-tap/releases/latest) (`orbit-tap-offline.html` is a single-file offline build; `orbit-tap-web.zip` is the static web bundle). For local development: `npm install && npm run dev`, `npm test` for unit tests, `npm run build` for production, `npm run release:build` to package release assets.
