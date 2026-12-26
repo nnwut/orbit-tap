@@ -38,13 +38,19 @@ jobs:
           java-version: '25'
           cache: gradle
 
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
-
       - name: Install Android SDK packages
         run: |
-          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
-          yes | "$SDKMANAGER" "platforms;android-37.0" "build-tools;37.0.0" "platform-tools" > /dev/null
+          SDK_ROOT="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          SDKMANAGER="$(find "$SDK_ROOT/cmdline-tools" -maxdepth 4 -type f -name sdkmanager 2>/dev/null | sort -V | tail -1)"
+          if [ -z "$SDKMANAGER" ]; then
+            echo "sdkmanager not found under $SDK_ROOT"; exit 1
+          fi
+          echo "Using sdkmanager: $SDKMANAGER"
+          LOG="$RUNNER_TEMP/sdk-install.log"
+          if ! (yes || true) | "$SDKMANAGER" --sdk_root="$SDK_ROOT" "platforms;android-37.0" "build-tools;37.0.0" "platform-tools" > "$LOG" 2>&1; then
+            tail -40 "$LOG"; exit 1
+          fi
+          tail -3 "$LOG"
 
       - name: Sync Capacitor Android project
         run: npx cap sync android
