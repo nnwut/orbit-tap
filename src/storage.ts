@@ -9,7 +9,7 @@ export interface BestRecord {
 const BEST_KEY = 'orbit-tap.best.v1';
 const MUTE_KEY = 'orbit-tap.muted.v1';
 
-function read(key: string): string | null {
+export function readItem(key: string): string | null {
   try {
     return window.localStorage.getItem(key);
   } catch {
@@ -17,13 +17,24 @@ function read(key: string): string | null {
   }
 }
 
-function write(key: string, value: string): void {
+export function writeItem(key: string, value: string): void {
   try {
     window.localStorage.setItem(key, value);
   } catch {
     /* ignore */
   }
 }
+
+export function removeItem(key: string): void {
+  try {
+    window.localStorage.removeItem(key);
+  } catch {
+    /* ignore */
+  }
+}
+
+const read = readItem;
+const write = writeItem;
 
 export function loadBest(): BestRecord {
   const raw = read(BEST_KEY);

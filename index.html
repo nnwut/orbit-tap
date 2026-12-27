@@ -95,6 +95,14 @@
           </button>
           <p class="press-hint">Tap layar atau tekan <kbd>Spasi</kbd></p>
 
+          <button id="btn-board" class="btn btn-ghost btn-board" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4Z" />
+              <path d="M17 5h2a2 2 0 0 1 0 4h-1M7 5H5a2 2 0 0 0 0 4h1" />
+            </svg>
+            <span>Papan Skor</span>
+          </button>
+
           <ul class="howto">
             <li><span class="dot dot-cyan"></span><span><b>Tap</b> untuk membalik arah orbit</span></li>
             <li><span class="dot dot-red"></span><span>Hindari panah merah yang melesat ke inti</span></li>
@@ -138,11 +146,76 @@
               <strong id="over-best">0</strong>
             </div>
           </div>
+          <div id="over-submit" class="submit-box" hidden>
+            <div class="submit-row">
+              <input
+                id="over-name"
+                class="name-input"
+                type="text"
+                maxlength="12"
+                autocomplete="off"
+                autocapitalize="words"
+                spellcheck="false"
+                placeholder="Nama di papan skor"
+                aria-label="Nama di papan skor"
+              />
+              <button id="btn-submit" class="btn btn-primary btn-submit" type="button">Kirim</button>
+            </div>
+            <p id="over-board-status" class="submit-status" role="status" aria-live="polite"></p>
+          </div>
           <button id="btn-again" class="btn btn-primary" type="button">Main Lagi</button>
-          <div class="btn-row">
+          <div class="btn-row btn-row-3">
             <button id="btn-menu-over" class="btn btn-ghost" type="button">Menu</button>
+            <button id="btn-board-over" class="btn btn-ghost" type="button">Papan Skor</button>
             <button id="btn-share" class="btn btn-ghost" type="button">Bagikan</button>
           </div>
+        </div>
+      </section>
+
+      <!-- Leaderboard -->
+      <section
+        id="overlay-board"
+        class="overlay overlay-board"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="board-title"
+        hidden
+      >
+        <div class="card card-board">
+          <div class="board-head">
+            <div>
+              <p class="kicker">Peringkat</p>
+              <h2 id="board-title" class="card-title">Papan Skor</h2>
+            </div>
+            <button id="btn-board-close" class="icon-btn" type="button" aria-label="Tutup papan skor" title="Tutup (Esc)">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+                <path d="M6 6l12 12M18 6 6 18" />
+              </svg>
+            </button>
+          </div>
+
+          <div class="board-tabs" role="tablist" aria-label="Jenis papan skor">
+            <button id="tab-local" class="seg-btn is-active" type="button" role="tab" aria-selected="true" aria-controls="board-panel">
+              Lokal
+            </button>
+            <button id="tab-global" class="seg-btn" type="button" role="tab" aria-selected="false" aria-controls="board-panel">
+              Global
+            </button>
+          </div>
+
+          <div id="board-filters" class="board-filters" role="group" aria-label="Periode" hidden>
+            <button class="filter-btn is-active" type="button" data-period="all" aria-pressed="true">Semua waktu</button>
+            <button class="filter-btn" type="button" data-period="week" aria-pressed="false">Minggu ini</button>
+          </div>
+
+          <div id="board-panel" class="board-panel" role="tabpanel" aria-labelledby="tab-local" tabindex="-1">
+            <p id="board-state" class="board-state" hidden></p>
+            <button id="btn-board-retry" class="btn btn-ghost board-retry" type="button" hidden>Coba Lagi</button>
+            <ol id="board-list" class="board-list"></ol>
+          </div>
+
+          <p id="board-note" class="board-note"></p>
+          <div id="board-me" class="board-me" hidden></div>
         </div>
       </section>
     </div>

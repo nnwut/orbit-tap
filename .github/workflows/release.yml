@@ -29,6 +29,9 @@ jobs:
         run: npm test
 
       - name: Build web release assets
+        env:
+          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
         run: npm run release:build
 
       - name: Setup Java
@@ -53,6 +56,9 @@ jobs:
           tail -3 "$LOG"
 
       - name: Sync Capacitor Android project
+        env:
+          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
         run: npx cap sync android
 
       - name: Set Android version from tag

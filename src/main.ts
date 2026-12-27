@@ -4,6 +4,19 @@ import type { GameResult, GameState } from './game.ts';
 import { Sfx } from './audio.ts';
 import { loadBest, loadMuted, saveMuted } from './storage.ts';
 import { formatScore, formatTime, multiplierAt } from './difficulty.ts';
+import { checkName } from './scoreValidation.ts';
+import {
+  DEFAULT_NICKNAME,
+  flushPendingRun,
+  getNickname,
+  isGlobalEnabled,
+  recordLocalScore,
+  renameLocalScore,
+  saveNickname,
+  submitRun,
+  type SubmitErrorCode,
+} from './leaderboard.ts';
+import { createBoardUI } from './board.ts';
 
 function el<T extends HTMLElement>(id: string): T {
   const node = document.getElementById(id);
@@ -47,6 +60,13 @@ const btnAgain = el<HTMLButtonElement>('btn-again');
 const btnMenuOver = el<HTMLButtonElement>('btn-menu-over');
 const btnShare = el<HTMLButtonElement>('btn-share');
 
+const overSubmit = el<HTMLDivElement>('over-submit');
+const overName = el<HTMLInputElement>('over-name');
+const btnSubmit = el<HTMLButtonElement>('btn-submit');
+const overBoardStatus = el<HTMLParagraphElement>('over-board-status');
+const btnBoardMenu = el<HTMLButtonElement>('btn-board');
+const btnBoardOver = el<HTMLButtonElement>('btn-board-over');
+
 const sfx = new Sfx();
 sfx.setMuted(loadMuted());
 
@@ -57,6 +77,12 @@ let lastResult: GameResult | null = null;
 let prevState: GameState = 'menu';
 let flippedThisRun = false;
 let toastTimer = 0;
+
+/** Local-board row recorded for the current game-over screen (for highlighting). */
+let lastLocalId: string | null = null;
+let submitAttempt = 0;
+let submitting = false;
+let runSubmitted = false;
 
 const game = new Game(canvas, {
   sfx,
@@ -116,6 +142,19 @@ function showToast(text: string, ms = 1500): void {
   toastTimer = window.setTimeout(() => toast.classList.remove('show'), ms);
 }
 
+const board = createBoardUI({
+  playUi: () => {
+    sfx.unlock();
+    sfx.ui();
+  },
+});
+
+function openBoard(): void {
+  sfx.unlock();
+  sfx.ui();
+  board.open({ highlightLocalId: lastLocalId ?? undefined });
+}
+
 /* --------------------------- State / screens ----------------------- */
 
 function applyState(state: GameState): void {
@@ -147,6 +186,12 @@ function applyState(state: GameState): void {
   }
 }
 
+function setSubmitStatus(text: string, kind: '' | 'success' | 'error' = ''): void {
+  overBoardStatus.textContent = text;
+  overBoardStatus.classList.toggle('is-success', kind === 'success');
+  overBoardStatus.classList.toggle('is-error', kind === 'error');
+}
+
 function showGameOver(result: GameResult): void {
   lastResult = result;
   cardOver.classList.toggle('is-best', result.isBest);
@@ -157,6 +202,114 @@ function showGameOver(result: GameResult): void {
   overTime.textContent = formatTime(result.time);
   overStars.textContent = String(result.stars);
   overBest.textContent = formatScore(result.best);
+
+  // Local leaderboard always records the run, online or not.
+  lastLocalId = null;
+  if (result.score > 0) {
+    const recorded = recordLocalScore({
+      name: getNickname() || DEFAULT_NICKNAME,
+      score: result.score,
+      time: result.time,
+      stars: result.stars,
+    });
+    lastLocalId = recorded.entry.id;
+  }
+
+  // Reset the global submission form for this run.
+  submitAttempt++;
+  submitting = false;
+  runSubmitted = false;
+  overSubmit.hidden = !isGlobalEnabled();
+  overName.value = getNickname();
+  btnSubmit.disabled = false;
+  btnSubmit.textContent = 'Kirim';
+  setSubmitStatus('');
+}
+
+const SUBMIT_ERROR_TEXT: Record<SubmitErrorCode, string> = {
+  invalid_name: 'Nama harus 2–12 karakter: huruf, angka, spasi, _ . -',
+  name_blocked: 'Nama itu kurang pantas. Coba nama lain, ya.',
+  invalid_score: 'Skor tidak valid untuk dikirim.',
+  invalid_time: 'Data permainan tidak valid.',
+  invalid_stars: 'Data permainan tidak valid.',
+  score_out_of_range: 'Skor tidak lolos verifikasi server.',
+  invalid_device: 'Terjadi kesalahan perangkat. Muat ulang game lalu coba lagi.',
+  invalid_platform: 'Platform tidak dikenali.',
+  unavailable: 'Papan skor global belum tersedia di build ini.',
+  offline: 'Tidak ada koneksi. Skormu akan dikirim otomatis saat online.',
+  unknown: 'Gagal terhubung. Skormu akan dicoba lagi otomatis.',
+};
+
+/** Saves a valid nickname from the input and renames the just-recorded local row. */
+function commitNickname(): string | null {
+  const check = checkName(overName.value);
+  if (!check.ok) return null;
+  saveNickname(check.name);
+  if (lastLocalId) renameLocalScore(lastLocalId, check.name);
+  overName.value = check.name;
+  return check.name;
+}
+
+async function submitCurrentRun(): Promise<void> {
+  if (!lastResult || submitting || runSubmitted || !isGlobalEnabled()) return;
+
+  const name = commitNickname();
+  if (!name) {
+    const check = checkName(overName.value);
+    const code: SubmitErrorCode = check.ok ? 'invalid_name' : check.code;
+    setSubmitStatus(SUBMIT_ERROR_TEXT[code], 'error');
+    overName.focus();
+    return;
+  }
+
+  const attempt = submitAttempt;
+  const run = { name, score: lastResult.score, time: lastResult.time, stars: lastResult.stars };
+  submitting = true;
+  btnSubmit.disabled = true;
+  btnSubmit.textContent = 'Mengirim…';
+  setSubmitStatus('Mengirim ke papan skor global…');
+
+  const outcome = await submitRun(run);
+
+  // The player may have started a new run while the request was in flight.
+  if (attempt !== submitAttempt || game.state !== 'gameover') {
+    submitting = false;
+    return;
+  }
+
+  submitting = false;
+  btnSubmit.textContent = 'Kirim';
+
+  if (outcome.ok) {
+    runSubmitted = true;
+    btnSubmit.disabled = true;
+    btnSubmit.textContent = 'Terkirim';
+    if (outcome.updated) {
+      sfx.tierUp();
+      setSubmitStatus(
+        outcome.rank > 0 ? `Tersimpan di peringkat #${outcome.rank} dunia!` : 'Skor tersimpan di papan global!',
+        'success',
+      );
+      showToast('Skor terkirim ke papan global!', 2000);
+    } else {
+      sfx.star();
+      const previous = outcome.entry ? ` (${formatScore(outcome.entry.score)})` : '';
+      setSubmitStatus(`Rekor perangkatmu di papan global masih lebih tinggi${previous}.`, 'success');
+      showToast('Skor dikirim, rekor lama tetap dipakai.', 2000);
+    }
+  } else if (outcome.code === 'offline' || outcome.code === 'unknown') {
+    // submitRun() already queued the run for automatic retry.
+    runSubmitted = true;
+    btnSubmit.disabled = true;
+    btnSubmit.textContent = 'Diantrekan';
+    setSubmitStatus(SUBMIT_ERROR_TEXT[outcome.code]);
+  } else if (outcome.code === 'unavailable') {
+    overSubmit.hidden = true;
+  } else {
+    btnSubmit.disabled = false;
+    setSubmitStatus(SUBMIT_ERROR_TEXT[outcome.code], 'error');
+    if (outcome.code === 'invalid_name' || outcome.code === 'name_blocked') overName.focus();
+  }
 }
 
 function startGame(): void {
@@ -264,10 +417,40 @@ btnMuteMenu.addEventListener('click', () => setMuted(!sfx.isMuted));
 btnShare.addEventListener('click', () => {
   void shareResult();
 });
+btnBoardMenu.addEventListener('click', openBoard);
+btnBoardOver.addEventListener('click', openBoard);
+btnSubmit.addEventListener('click', () => {
+  void submitCurrentRun();
+});
+overName.addEventListener('change', () => {
+  commitNickname();
+});
 
 window.addEventListener('keydown', (e) => {
   if (e.repeat) return;
   const code = e.code;
+  const target = e.target;
+  const typing =
+    target instanceof HTMLInputElement ||
+    target instanceof HTMLTextAreaElement ||
+    (target instanceof HTMLElement && target.isContentEditable);
+
+  if (board.isOpen()) {
+    if (code === 'Escape') {
+      e.preventDefault();
+      board.close();
+    }
+    return;
+  }
+
+  // Never steal keys (Space to flip, M to mute, …) while typing a nickname.
+  if (typing) {
+    if (target === overName && code === 'Enter' && game.state === 'gameover') {
+      e.preventDefault();
+      void submitCurrentRun();
+    }
+    return;
+  }
 
   if (code === 'KeyM') {
     setMuted(!sfx.isMuted);
@@ -301,6 +484,10 @@ window.addEventListener('keydown', (e) => {
 
 document.addEventListener('visibilitychange', () => {
   if (document.hidden && game.state === 'playing') game.pause();
+});
+
+window.addEventListener('online', () => {
+  void flushPendingRun();
 });
 
 /* ----------------------------- Resize ------------------------------ */
@@ -346,6 +533,9 @@ updateMuteButtons();
 applyState('menu');
 resize();
 requestAnimationFrame(frame);
+
+// Retry any run that failed to submit on a previous offline session.
+if (isGlobalEnabled()) void flushPendingRun();
 
 // Development-only handle for automated smoke tests.
 if (import.meta.env.DEV) {

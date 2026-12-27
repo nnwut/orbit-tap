@@ -3,6 +3,9 @@ dist/
 release/
 .vite/
 *.local
+.env
+.env.*
+!.env.example
 .DS_Store
 # Android signing keys and local config — never commit secrets
 *.jks
